@@ -16,6 +16,9 @@ typedef struct {
     size_t capacity;
 } EntryList;
 
+const char *read_directory(const FAT32 *fat32, EntryList *entries);
+const DirectoryEntry *find_entry(const EntryList *entries, const char *name);
+
 // The path holds each directory below root, starting with the outermost.
 void print_prompt(const char *image_name, const EntryList *path);
 void command_ls(const FAT32 *fat32);

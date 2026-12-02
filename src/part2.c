@@ -102,7 +102,7 @@ static const char *read_cluster_entries(FILE *image, uint64_t offset, uint32_t c
     return NULL;
 }
 
-static const char *read_directory(const FAT32 *fat32, EntryList *entries) {
+const char *read_directory(const FAT32 *fat32, EntryList *entries) {
     const BPB *bpb = &fat32->bpb;
     uint32_t count = data_cluster_count(bpb);
     uint32_t cluster_bytes = (uint32_t)bpb->BPB_BytsPerSec * bpb->BPB_SecPerClus;
@@ -186,7 +186,7 @@ void command_ls(const FAT32 *fat32) {
     free(entries.items);
 }
 
-static const DirectoryEntry *find_entry(const EntryList *entries, const char *name) {
+const DirectoryEntry *find_entry(const EntryList *entries, const char *name) {
     for (size_t i = 0; i < entries->count; i++) {
         if (strcasecmp(entries->items[i].name, name) == 0) {
             return &entries->items[i];

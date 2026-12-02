@@ -8,7 +8,7 @@ int open_image(FAT32 *fat32, const char *filename) {
     memset(fat32, 0, sizeof(*fat32));
 
     // Open the image, read only binary mode
-    fat32->image = fopen(filename, "rb");
+    fat32->image = fopen(filename, "r+b");
 
     if (fat32->image == NULL) {
         perror("Error opening image");

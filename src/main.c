@@ -4,6 +4,7 @@
 #include "lexer.h"
 #include "part1.h"
 #include "part2.h"
+#include "part3.h"
 
 int main(int argc, char *argv[]) {
     // Require exactly one FAT32 image argument
@@ -77,6 +78,16 @@ int main(int argc, char *argv[]) {
                 break;
             }
         }
+
+        else if (strcmp(tokens->items[0], "mkdir") == 0) {
+            if (tokens->size != 2) printf("Usage: mkdir DIRNAME\n");
+            else command_mkdir(&fat32, tokens->items[1]);
+        }
+        else if (strcmp(tokens->items[0], "creat") == 0) {
+            if (tokens->size != 2) printf("Usage: creat FILENAME\n");
+            else command_creat(&fat32, tokens->items[1]);
+        }
+
         else {
             printf("Error: unknown command\n");
         }
