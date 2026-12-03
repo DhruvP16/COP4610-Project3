@@ -5,6 +5,7 @@
 #include "part1.h"
 #include "part2.h"
 #include "part3.h"
+#include "part4.h"
 
 int main(int argc, char *argv[]) {
     // Require exactly one FAT32 image argument
@@ -23,6 +24,7 @@ int main(int argc, char *argv[]) {
     const char *image_name = strrchr(argv[1], '/');
     image_name = image_name ? image_name + 1 : argv[1];
     EntryList path = {0};
+    OpenFile files[MAX_OPEN_FILES] = {0};
 
     // Continue accepting commands until exit or EOF
     while (1) {
@@ -87,6 +89,41 @@ int main(int argc, char *argv[]) {
             if (tokens->size != 2) printf("Usage: creat FILENAME\n");
             else command_creat(&fat32, tokens->items[1]);
         }
+        else if (strcmp(tokens->items[0], "open") == 0) {
+            if (tokens->size != 3) {
+                printf("Usage: open FILENAME FLAGS\n");
+            } else {
+                command_open(&fat32, files, &path, tokens->items[1], tokens->items[2]);
+            }
+        }
+        else if (strcmp(tokens->items[0], "close") == 0) {
+            if (tokens->size != 2) {
+                printf("Usage: close FILENAME\n");
+            } else {
+                command_close(&fat32, files, tokens->items[1]);
+            }
+        }
+        else if (strcmp(tokens->items[0], "lsof") == 0) {
+            if (tokens->size != 1) {
+                printf("Error: lsof takes no arguments\n");
+            } else {
+                command_lsof(files);
+            }
+        }
+        else if (strcmp(tokens->items[0], "lseek") == 0) {
+            if (tokens->size != 3) {
+                printf("Usage: lseek FILENAME OFFSET\n");
+            } else {
+                command_lseek(&fat32, files, tokens->items[1], tokens->items[2]);
+            }
+        }
+        else if (strcmp(tokens->items[0], "read") == 0) {
+            if (tokens->size != 3) {
+                printf("Usage: read FILENAME SIZE\n");
+            } else {
+                command_read(&fat32, files, tokens->items[1], tokens->items[2]);
+            }
+        }
 
         else {
             printf("Error: unknown command\n");
@@ -97,6 +134,7 @@ int main(int argc, char *argv[]) {
     }
 
     // Close the image before terminating
+    close_all_files(files);
     free(path.items);
     close_image(&fat32);
 

@@ -2,7 +2,6 @@
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
-#include <strings.h>
 
 enum {
     ENTRY_BYTES = 32,
@@ -61,7 +60,9 @@ static DirectoryEntry decode_entry(const uint8_t record[ENTRY_BYTES]) {
     }
     entry.name[length] = '\0';
     entry.is_directory = (record[11] & ATTR_DIRECTORY) != 0;
-    entry.cluster = (((uint32_t)read_le16(record + 20) << 16) | read_le16(record + 26)) & FAT32_MASK;
+    entry.size = read_le32(record + 28);
+    uint32_t high = (uint32_t)read_le16(record + 20) << 16;
+    entry.cluster = (high | read_le16(record + 26)) & FAT32_MASK;
     return entry;
 }
 
@@ -78,7 +79,8 @@ static bool valid_cluster(uint32_t cluster, uint32_t count) {
 }
 
 static const char *read_cluster_entries(FILE *image, uint64_t offset, uint32_t cluster_bytes,
-                                        EntryList *entries, bool *end) {
+                                        void *context, bool *end) {
+    EntryList *entries = context;
     if (fseek(image, (long)offset, SEEK_SET) != 0) {
         return "could not seek to directory";
     }
@@ -102,7 +104,8 @@ static const char *read_cluster_entries(FILE *image, uint64_t offset, uint32_t c
     return NULL;
 }
 
-const char *read_directory(const FAT32 *fat32, EntryList *entries) {
+const char *read_cluster_chain(const FAT32 *fat32, uint32_t cluster,
+                               ClusterReader reader, void *context) {
     const BPB *bpb = &fat32->bpb;
     uint32_t count = data_cluster_count(bpb);
     uint32_t cluster_bytes = (uint32_t)bpb->BPB_BytsPerSec * bpb->BPB_SecPerClus;
@@ -112,30 +115,30 @@ const char *read_directory(const FAT32 *fat32, EntryList *entries) {
     unsigned active_fat = (bpb->BPB_ExtFlags & 0x80) ? (bpb->BPB_ExtFlags & 0x0f) : 0;
     if (active_fat >= bpb->BPB_NumFATs || (uint64_t)count + 2 > fat_bytes / 4 ||
         cluster_bytes % ENTRY_BYTES != 0) {
-        return "invalid FAT32 directory layout";
+        return "invalid FAT32 layout";
     }
-    uint64_t fat_start = (uint64_t)bpb->BPB_RsvdSecCnt * bpb->BPB_BytsPerSec + active_fat * fat_bytes;
-    uint32_t cluster = fat32->current_cluster;
+    uint64_t fat_start = (uint64_t)bpb->BPB_RsvdSecCnt * bpb->BPB_BytsPerSec
+                         + active_fat * fat_bytes;
     if (!valid_cluster(cluster, count)) {
-        return "invalid directory cluster";
+        return "invalid starting cluster";
     }
 
     uint8_t *visited = calloc(((size_t)count + 7) / 8, 1);
     if (visited == NULL) {
-        return "out of memory reading directory";
+        return "out of memory reading cluster chain";
     }
     const char *error = NULL;
     while (true) {
         uint32_t index = cluster - 2;  // Cluster 2 is the first data cluster.
         uint8_t mask = 1u << (index % 8);
         if (visited[index / 8] & mask) {
-            error = "cycle in directory cluster chain";
+            error = "cycle in cluster chain";
             break;
         }
         visited[index / 8] |= mask;
         uint64_t offset = data_start + (uint64_t)index * cluster_bytes;
         bool end = false;
-        error = read_cluster_entries(fat32->image, offset, cluster_bytes, entries, &end);
+        error = reader(fat32->image, offset, cluster_bytes, context, &end);
         if (error || end) {
             break;
         }
@@ -152,12 +155,16 @@ const char *read_directory(const FAT32 *fat32, EntryList *entries) {
             break;
         }
         if (!valid_cluster(cluster, count)) {
-            error = "invalid directory cluster chain";
+            error = "invalid cluster chain";
             break;
         }
     }
     free(visited);
     return error;
+}
+
+const char *read_directory(const FAT32 *fat32, EntryList *entries) {
+    return read_cluster_chain(fat32, fat32->current_cluster, read_cluster_entries, entries);
 }
 
 void print_prompt(const char *image_name, const EntryList *path) {
@@ -186,9 +193,21 @@ void command_ls(const FAT32 *fat32) {
     free(entries.items);
 }
 
+// FAT short names are case-insensitive.
+bool names_equal(const char *a, const char *b) {
+    while (*a && *b) {
+        if (toupper((unsigned char)*a) != toupper((unsigned char)*b)) {
+            return false;
+        }
+        a++;
+        b++;
+    }
+    return *a == *b;
+}
+
 const DirectoryEntry *find_entry(const EntryList *entries, const char *name) {
     for (size_t i = 0; i < entries->count; i++) {
-        if (strcasecmp(entries->items[i].name, name) == 0) {
+        if (names_equal(entries->items[i].name, name)) {
             return &entries->items[i];
         }
     }
