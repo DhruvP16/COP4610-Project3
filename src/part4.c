@@ -222,6 +222,8 @@ void command_read(const FAT32 *fat32, OpenFile files[], const char *name, const 
         return;
     }
     file->offset += bytes;
+
+    printf("\n");
 }
 
 void close_all_files(OpenFile files[]) {
