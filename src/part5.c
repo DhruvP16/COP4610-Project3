@@ -4,16 +4,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Keep the raw directory entry and its position in the image.
-typedef struct {
-    uint8_t name[11];           // FAT32 short name format
-    RawDirEntry entry;          // copy of 32 byte entry on disk   
-    uint64_t offset;            // Byte position of the entry in the image
-    bool found;                 // True when the requested entry is found
-    uint64_t long_offsets[20];  // Positions of preceding long-name records
-    size_t long_count;          // Number of those records
-} EntryLocation;
-
 
 // Search one directory cluster (call by read_cluster() from part2)
 static const char *locate_cluster(FILE *image, uint64_t base, uint32_t bytes, void *context, bool *end) {
@@ -61,7 +51,7 @@ static const char *locate_cluster(FILE *image, uint64_t base, uint32_t bytes, vo
 
 
 // Search a directory chain and return the raw entry and its disk location
-static const char *locate_entry(const FAT32 *fat32, uint32_t parent, const char *name, EntryLocation *location) {
+const char *locate_entry(const FAT32 *fat32, uint32_t parent, const char *name, EntryLocation *location) {
     // Reset the result and convert the name to its padded fat32 format
     memset(location, 0, sizeof(*location));
     if (!format_83_name(name, location->name)) 
@@ -70,7 +60,7 @@ static const char *locate_entry(const FAT32 *fat32, uint32_t parent, const char 
 }
 
 // Save modfiied directroy entry at its orginial byte position
-static bool write_entry(FAT32 *fat32, const EntryLocation *location) {
+bool write_entry(FAT32 *fat32, const EntryLocation *location) {
     return fseek(fat32->image, (long)location->offset, SEEK_SET) == 0 &&
            fwrite(&location->entry, sizeof(RawDirEntry), 1, fat32->image) == 1 &&
            fflush(fat32->image) == 0;
@@ -78,7 +68,7 @@ static bool write_entry(FAT32 *fat32, const EntryLocation *location) {
 
 
 // Long names are not supported, remove their old records when changing a short name
-static bool remove_long_entries(FAT32 *fat32, const EntryLocation *location) {
+bool remove_long_entries(FAT32 *fat32, const EntryLocation *location) {
     // Mark each associated long-name record as deleted
     for (size_t i = 0; i < location->long_count; i++) {
         if (fseek(fat32->image, (long)location->long_offsets[i], SEEK_SET) != 0 || fputc(0xE5, fat32->image) == EOF) 
@@ -88,7 +78,7 @@ static bool remove_long_entries(FAT32 *fat32, const EntryLocation *location) {
 }
 
 // Combine the high and low 16-bit fields into a cluster number
-static uint32_t entry_cluster(const RawDirEntry *entry) {
+uint32_t entry_cluster(const RawDirEntry *entry) {
     return (((uint32_t)entry->DIR_FstClusHI << 16) | entry->DIR_FstClusLO) & FAT_MASK;
 }
 
@@ -99,7 +89,7 @@ static void update_cluster(RawDirEntry *entry, uint32_t cluster) {
 }
 
 // Calculate the number of data clusters, excluding reserved sectiors and FATs
-static uint32_t cluster_count(const FAT32 *fat32) {
+uint32_t cluster_count(const FAT32 *fat32) {
     const BPB *bpb = &fat32->bpb;
     uint64_t used = bpb->BPB_RsvdSecCnt + (uint64_t)bpb->BPB_NumFATs * bpb->BPB_FATSz32;
     return (bpb->BPB_TotSec32 - used) / bpb->BPB_SecPerClus;
@@ -248,7 +238,7 @@ void command_write(FAT32 *fat32, OpenFile files[], const char *name, const char 
 }
 
 // Check whether an open file belongs to the directory or one of its children
-static bool has_open_child(FAT32 *fat32, OpenFile files[], uint32_t directory) {
+bool has_open_child(FAT32 *fat32, OpenFile files[], uint32_t directory) {
     uint32_t root = fat32->bpb.BPB_RootClus;
     uint32_t limit = cluster_count(fat32);
     // Check the parent directory of each open file
