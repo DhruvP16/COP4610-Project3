@@ -168,7 +168,8 @@ static void create_entry(FAT32 *fat32, const char *name, bool is_dir) {
         init_dir_cluster(fat32, clus, fat32->current_cluster);
     }
 
-    RawDirEntry entry = make_entry(short_name, is_dir ? DIR_ATTR_DIRECTORY : DIR_ATTR_ARCHIVE, clus);
+    RawDirEntry entry = make_entry(short_name, is_dir ? 
+                            DIR_ATTR_DIRECTORY : DIR_ATTR_ARCHIVE, clus);
     if (!add_dir_entry(fat32, entry)) {
         if (clus != 0) set_fat(fat32, clus, FAT_FREE);
         printf("Error: failed to add directory entry\n");

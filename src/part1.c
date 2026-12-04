@@ -26,7 +26,8 @@ int open_image(FAT32 *fat32, const char *filename) {
     BPB *bpb = &fat32->bpb;
 
     // Calculate how many sectors are reserved or used by FATs
-    uint64_t used_sectors = (uint64_t)bpb->BPB_RsvdSecCnt + (uint64_t)bpb->BPB_NumFATs * bpb->BPB_FATSz32;
+    uint64_t used_sectors = (uint64_t)bpb->BPB_RsvdSecCnt + 
+                            (uint64_t)bpb->BPB_NumFATs * bpb->BPB_FATSz32;
 
     // Check for invalid values in important FAT32 fields
     if (bpb->BPB_BytsPerSec == 0 || bpb->BPB_SecPerClus == 0 || bpb->BPB_RsvdSecCnt == 0 ||
@@ -74,7 +75,8 @@ void command_info(const FAT32 *fat32) {
     const BPB *bpb = &fat32->bpb;
 
     // Find how many sectors are used before the data region
-    uint64_t used_sectors = (uint64_t)bpb->BPB_RsvdSecCnt + (uint64_t)bpb->BPB_NumFATs * bpb->BPB_FATSz32;
+    uint64_t used_sectors = (uint64_t)bpb->BPB_RsvdSecCnt + 
+                            (uint64_t)bpb->BPB_NumFATs * bpb->BPB_FATSz32;
 
     // Remaining sectors belong to the data region.
     uint64_t data_sectors = bpb->BPB_TotSec32 - used_sectors;

@@ -6,7 +6,8 @@
 
 
 // Search one directory cluster (call by read_cluster() from part2)
-static const char *locate_cluster(FILE *image, uint64_t base, uint32_t bytes, void *context, bool *end) {
+static const char *locate_cluster(FILE *image, uint64_t base, 
+                            uint32_t bytes, void *context, bool *end) {
     
     // Recover search info passed through the callback
     EntryLocation *location = context;
@@ -51,7 +52,8 @@ static const char *locate_cluster(FILE *image, uint64_t base, uint32_t bytes, vo
 
 
 // Search a directory chain and return the raw entry and its disk location
-const char *locate_entry(const FAT32 *fat32, uint32_t parent, const char *name, EntryLocation *location) {
+const char *locate_entry(const FAT32 *fat32, uint32_t parent, 
+            const char *name, EntryLocation *location) {
     // Reset the result and convert the name to its padded fat32 format
     memset(location, 0, sizeof(*location));
     if (!format_83_name(name, location->name)) 
@@ -71,7 +73,8 @@ bool write_entry(FAT32 *fat32, const EntryLocation *location) {
 bool remove_long_entries(FAT32 *fat32, const EntryLocation *location) {
     // Mark each associated long-name record as deleted
     for (size_t i = 0; i < location->long_count; i++) {
-        if (fseek(fat32->image, (long)location->long_offsets[i], SEEK_SET) != 0 || fputc(0xE5, fat32->image) == EOF) 
+        if (fseek(fat32->image, (long)location->long_offsets[i], SEEK_SET) != 0 
+            || fputc(0xE5, fat32->image) == EOF) 
             return false;
     }
     return fflush(fat32->image) == 0;
@@ -213,7 +216,8 @@ void command_write(FAT32 *fat32, OpenFile files[], const char *name, const char 
         if (chunk > length - written) chunk = length - written;
         // Convert the cluster and local offset to a byte position in the image
         uint64_t position = cluster_offset(&fat32->bpb, cluster) + skip;
-        if (fseek(fat32->image, (long)position, SEEK_SET) != 0 || fwrite(string + 1 + written, 1, chunk, fat32->image) != chunk) {
+        if (fseek(fat32->image, (long)position, SEEK_SET) != 0 
+        || fwrite(string + 1 + written, 1, chunk, fat32->image) != chunk) {
             puts("Error: could not write file data");
             return;
         }
@@ -252,7 +256,8 @@ bool has_open_child(FAT32 *fat32, OpenFile files[], uint32_t directory) {
                 return true;
             RawDirEntry dotdot;
             uint64_t offset = cluster_offset(&fat32->bpb, parent) + sizeof(RawDirEntry);
-            if (fseek(fat32->image, (long)offset, SEEK_SET) != 0 || fread(&dotdot, sizeof(dotdot), 1, fat32->image) != 1)
+            if (fseek(fat32->image, (long)offset, SEEK_SET) != 0 
+            || fread(&dotdot, sizeof(dotdot), 1, fat32->image) != 1)
                 return true;
             parent = entry_cluster(&dotdot);
         }

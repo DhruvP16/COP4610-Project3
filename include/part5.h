@@ -16,7 +16,9 @@ typedef struct {
 
 
 // Shared helpers for locating and updating directory entries
-const char *locate_entry(const FAT32 *fat32, uint32_t parent, const char *name, EntryLocation *location);
+const char *locate_entry(const FAT32 *fat32, uint32_t parent,
+                        const char *name, EntryLocation *location);
+
 bool write_entry(FAT32 *fat32, const EntryLocation *location);
 bool remove_long_entries(FAT32 *fat32, const EntryLocation *location);
 uint32_t entry_cluster(const RawDirEntry *entry);
