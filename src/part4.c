@@ -25,7 +25,7 @@ static const char *lookup_file(const FAT32 *fat32, const char *name, DirectoryEn
     return error;
 }
 
-static OpenFile *find_open_file(const FAT32 *fat32, OpenFile files[], const char *name) {
+OpenFile *find_open_file(const FAT32 *fat32, OpenFile files[], const char *name) {
     for (int i = 0; i < MAX_OPEN_FILES; i++) {
         if (files[i].path && files[i].parent_cluster == fat32->current_cluster &&
             names_equal(files[i].entry.name, name)) {
@@ -35,7 +35,7 @@ static OpenFile *find_open_file(const FAT32 *fat32, OpenFile files[], const char
     return NULL;
 }
 
-static OpenFile *require_open_file(const FAT32 *fat32, OpenFile files[], const char *name) {
+OpenFile *require_open_file(const FAT32 *fat32, OpenFile files[], const char *name) {
     OpenFile *file = find_open_file(fat32, files, name);
     if (file == NULL) {
         DirectoryEntry entry;

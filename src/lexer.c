@@ -14,8 +14,9 @@ char *get_input(void) {
 		if (newln != NULL)
 			addby = newln - line;
 		else
-			addby = 5 - 1;
-		buffer = (char *)realloc(buffer, bufsize + addby);
+            // Handle input without final newline
+			addby = strlen(line);
+        buffer = (char *)realloc(buffer, bufsize + addby);
 		memcpy(&buffer[bufsize], line, addby);
 		bufsize += addby;
 		if (newln != NULL)
@@ -49,12 +50,32 @@ tokenlist *get_tokens(char *input) {
 	char *buf = (char *)malloc(strlen(input) + 1);
 	strcpy(buf, input);
 	tokenlist *tokens = new_tokenlist();
-	char *tok = strtok(buf, " ");
-	while (tok != NULL)
-	{
-		add_token(tokens, tok);
-		tok = strtok(NULL, " ");
-	}
+    // Preserve spaces/quotation marks inside quoted strings, together
+
+    char *tok = buf;
+    while (*tok) {
+        while (*tok == ' ' || *tok == '\t')
+            tok++;
+        if (!*tok)
+            break;
+        char *end = tok;
+        bool quoted = false;
+        while (*end) {
+            if (*end == '"') 
+                quoted = !quoted;
+            if (!quoted && (*end == ' ' || *end == '\t')) 
+                break;
+            end++;
+        }
+        if (*end) {
+            *end = '\0';
+            add_token(tokens, tok);
+            tok = end + 1;
+        } else {
+            add_token(tokens, tok);
+            break;
+        }
+    }	
 	free(buf);
 	return tokens;
 }

@@ -13,6 +13,11 @@ typedef struct {
     char *path;  // Parent path in the image, or NULL for a free slot.
 } OpenFile;
 
+// Using exisitng helpers from part4
+OpenFile *find_open_file(const FAT32 *fat32, OpenFile files[], const char *name);
+OpenFile *require_open_file(const FAT32 *fat32, OpenFile files[], const char *name);
+
+
 void command_open(const FAT32 *fat32, OpenFile files[], const EntryList *path,
                   const char *name, const char *mode);
 void command_close(const FAT32 *fat32, OpenFile files[], const char *name);
