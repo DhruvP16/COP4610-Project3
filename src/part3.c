@@ -4,31 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-// directory entry attributes and fat32 cluster status markers 
-#define DIR_ATTR_DIRECTORY 0x10
-#define DIR_ATTR_ARCHIVE   0x20
-#define FAT_FREE           0x00000000
-#define FAT_EOC            0x0FFFFFFF
-#define FAT_MASK           0x0FFFFFFF
-
-//on-disk 32 bit fat32 short dir entry struct 
-typedef struct __attribute__((packed)) {
-    uint8_t  DIR_Name[11];
-    uint8_t  DIR_Attr;
-    uint8_t  DIR_NTRes;
-    uint8_t  DIR_CrtTimeTenth;
-    uint16_t DIR_CrtTime;
-    uint16_t DIR_CrtDate;
-    uint16_t DIR_LstAccDate;
-    uint16_t DIR_FstClusHI;
-    uint16_t DIR_WrtTime;
-    uint16_t DIR_WrtDate;
-    uint16_t DIR_FstClusLO;
-    uint32_t DIR_FileSize;
-} RawDirEntry;
-
 // compute the bute offset in the image file for a given data cluster no. 
-static uint64_t cluster_offset(const BPB *bpb, uint32_t cluster) {
+uint64_t cluster_offset(const BPB *bpb, uint32_t cluster) {
     uint64_t first_data = bpb->BPB_RsvdSecCnt + (uint64_t)bpb->BPB_NumFATs * bpb->BPB_FATSz32;
     uint32_t clus_bytes = (uint32_t)bpb->BPB_BytsPerSec * bpb->BPB_SecPerClus;
     return (first_data + (uint64_t)(cluster - 2) * bpb->BPB_SecPerClus) * bpb->BPB_BytsPerSec;
@@ -36,7 +13,7 @@ static uint64_t cluster_offset(const BPB *bpb, uint32_t cluster) {
 }
 
 // read the 32 bit fat table entry for a given cluster 
-static uint32_t get_fat(const FAT32 *fat32, uint32_t cluster) {
+uint32_t get_fat(const FAT32 *fat32, uint32_t cluster) {
     uint64_t offset = (uint64_t)fat32->bpb.BPB_RsvdSecCnt * fat32->bpb.BPB_BytsPerSec +
                       (uint64_t)cluster * 4;
     uint32_t val = FAT_EOC;
@@ -48,7 +25,7 @@ static uint32_t get_fat(const FAT32 *fat32, uint32_t cluster) {
 }
 
 // write a new val to a cluster's entry across all mirrored fat tables 
-static void set_fat(FAT32 *fat32, uint32_t cluster, uint32_t val) {
+void set_fat(FAT32 *fat32, uint32_t cluster, uint32_t val) {
     const BPB *bpb = &fat32->bpb;
     uint64_t fat_size_bytes = (uint64_t)bpb->BPB_FATSz32 * bpb->BPB_BytsPerSec;
     uint64_t fat0_start = (uint64_t)bpb->BPB_RsvdSecCnt * bpb->BPB_BytsPerSec;
@@ -62,7 +39,7 @@ static void set_fat(FAT32 *fat32, uint32_t cluster, uint32_t val) {
 }
 
 // scan the FAT for the first unused cluster, mark it as EOC, and return its index 
-static uint32_t alloc_cluster(FAT32 *fat32) {
+uint32_t alloc_cluster(FAT32 *fat32) {
     const BPB *bpb = &fat32->bpb;
     uint64_t used_sec = bpb->BPB_RsvdSecCnt + (uint64_t)bpb->BPB_NumFATs * bpb->BPB_FATSz32;
     uint32_t total_clus = (bpb->BPB_TotSec32 - used_sec) / bpb->BPB_SecPerClus;
@@ -77,7 +54,7 @@ static uint32_t alloc_cluster(FAT32 *fat32) {
 }
 
 // convert a user-provided filename into an 11-byte uppercase space-padded 8.3 name
-static bool format_83_name(const char *src, uint8_t dst[11]) {
+bool format_83_name(const char *src, uint8_t dst[11]) {
     if (!src || !src[0] || strcmp(src, ".") == 0 || strcmp(src, "..") == 0) {
         return false;
     }
@@ -127,7 +104,7 @@ static void init_dir_cluster(FAT32 *fat32, uint32_t new_clus, uint32_t parent_cl
 }
 
 // write a new dir entry into the first free slot, extending the cluster chain if full
-static bool add_dir_entry(FAT32 *fat32, RawDirEntry new_entry) {
+bool add_dir_entry(FAT32 *fat32, RawDirEntry new_entry) {
     uint32_t clus_bytes = (uint32_t)fat32->bpb.BPB_BytsPerSec * fat32->bpb.BPB_SecPerClus;
     uint32_t clus = fat32->current_cluster;
     uint32_t prev = 0;
