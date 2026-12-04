@@ -7,6 +7,7 @@
 #include "part3.h"
 #include "part4.h"
 #include "part5.h"
+#include "part6.h"
 
 int main(int argc, char *argv[]) {
     // Require exactly one FAT32 image argument
@@ -137,6 +138,20 @@ int main(int argc, char *argv[]) {
                 printf("Usage: mv FILENAME/DIRNAME DESTINATION\n");
             } else {
                 command_mv(&fat32, files, tokens->items[1], tokens->items[2]);
+            }
+        }
+        else if (strcmp(tokens->items[0], "rm") == 0) {
+            if (tokens->size != 2) {
+                printf("Usage: rm FILENAME\n");
+            } else {
+                command_rm(&fat32, files, tokens->items[1]);
+            }
+        }
+        else if (strcmp(tokens->items[0], "rmdir") == 0) {
+            if (tokens->size != 2) {
+                printf("Usage: rmdir DIRNAME\n");
+            } else {
+                command_rmdir(&fat32, files, tokens->items[1]);
             }
         }
         else {
