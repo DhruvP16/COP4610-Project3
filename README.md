@@ -201,8 +201,11 @@ Each member records their contributions here.
 
 | **Date** | **Work Completed / Notes** |
 |----------|----------------------------|
-| [Date] | [Contribution] |
-| [Date] | [Contribution] |
+| 2026-11-23 | Built and tested Part 2. Added `ls`, `cd`, and a prompt that shows the current path in the image. Tested nested directories and directories split across nonadjacent clusters. |
+| 2026-11-24 | Moved the navigation helpers into Part 2, rebuilt the shell, and verified that a failed `cd` preserves the current directory. Committed the navigation changes. |
+| 2026-11-24 | Documented the commands and error conditions for all six parts in the README. |
+| 2026-12-03 | Built Part 4. Added `open`, `close`, `lsof`, `lseek`, and `read` with a ten-slot table that tracks each open file’s path, mode, and byte offset. |
+| 2026-12-03 | Verified reads of `HELLO` and `LONGFILE` byte for byte. Tested fragmented files, invalid offsets, and end-of-file handling. Reran Parts 1–3 on copies of the image. |
 
 ### Dhruv Patel
 
