@@ -220,8 +220,8 @@ Each member records their contributions here.
 
 | **Date** | **Work Completed / Notes** |
 |----------|----------------------------|
-| [Date] | [Contribution] |
-| [Date] | [Contribution] |
+| 2026-12-01 | Worked on Part 3, implementing FAT cluster allocation, updating FAT entries, and initializing new directory structures for the `mkdir` command  |
+| 2026-12-02 | Implemented 8.3 filename formatting, directory entry insertion, and the `creat` command. |
 
 
 ## Meetings
